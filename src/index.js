@@ -79,9 +79,9 @@ const HTML_PAGE = `<!DOCTYPE html>
 <title>تماس صوتی و تصویری</title>
 <style>
   * { box-sizing: border-box; font-family: Tahoma, sans-serif; }
-  body { margin: 0; background: #111; color: #fff; display: flex; flex-direction: column; height: 100vh; }
-  .top-bar { padding: 12px; background: #1e1e1e; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center; }
-  input { padding: 8px 12px; border-radius: 6px; border: 1px solid #444; background: #2a2a2a; color: #fff; width: 180px; }
+  body { margin: 0; background: #111; color: #fff; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+  .top-bar { padding: 10px; background: #1e1e1e; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center; }
+  input { padding: 8px 12px; border-radius: 6px; border: 1px solid #444; background: #2a2a2a; color: #fff; width: 170px; }
   button { padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
   .btn-join { background: #1e6b4f; color: #fff; }
   .btn-copy { background: #444; color: #fff; }
@@ -91,8 +91,8 @@ const HTML_PAGE = `<!DOCTYPE html>
   #status { font-size: 13px; color: #aaa; text-align: center; padding: 6px; }
   .videos { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
   #remoteVideo { width: 100%; height: 100%; object-fit: cover; background: #000; }
-  #localVideo { position: absolute; bottom: 16px; left: 16px; width: 130px; height: 180px; object-fit: cover; border-radius: 10px; border: 2px solid #fff; background: #222; }
-  .controls { padding: 14px; background: #1e1e1e; display: flex; gap: 10px; justify-content: center; }
+  #localVideo { position: absolute; bottom: 14px; left: 14px; width: 120px; height: 165px; object-fit: cover; border-radius: 10px; border: 2px solid #fff; background: #222; }
+  .controls { padding: 12px; background: #1e1e1e; display: flex; gap: 8px; justify-content: center; }
 </style>
 </head>
 <body>
@@ -129,7 +129,6 @@ const statusEl = document.getElementById("status");
 const localVideo = document.getElementById("localVideo");
 const remoteVideo = document.getElementById("remoteVideo");
 
-// خواندن خودکار نام اتاق از لینک
 const params = new URLSearchParams(location.search);
 if (params.get("room")) roomInput.value = params.get("room");
 
@@ -139,7 +138,14 @@ async function joinRoom() {
   statusEl.textContent = "در حال دریافت دسترسی دوربین و میکروفون...";
 
   try {
-    localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    localStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user" },
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      }
+    });
     localVideo.srcObject = localStream;
   } catch (err) {
     statusEl.textContent = "خطا در دسترسی به دوربین/میکروفون: " + err.message;
@@ -187,7 +193,12 @@ function createPeerConnection() {
   localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
 
   pc.ontrack = (event) => {
-    remoteVideo.srcObject = event.streams[0];
+    if (remoteVideo.srcObject !== event.streams[0]) {
+      remoteVideo.srcObject = event.streams[0];
+    }
+    remoteVideo.muted = false;
+    remoteVideo.volume = 1;
+    remoteVideo.play().catch(() => {});
     statusEl.textContent = "تماس برقرار شد.";
   };
 
